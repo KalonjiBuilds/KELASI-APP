@@ -1,0 +1,306 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum RoleName {
+  SUPERADMIN
+  SCHOOL_ADMIN
+  DIRECTION
+  ACCOUNTANT
+  TEACHER
+  SUPERVISOR
+  PARENT
+  STUDENT
+}
+
+enum SchoolStatus {
+  ACTIVE
+  SUSPENDED
+}
+
+enum Currency {
+  CDF
+  USD
+}
+
+enum AttendanceStatus {
+  PRESENT
+  ABSENT
+  LATE
+  EXCUSED
+}
+
+enum DecisionType {
+  ADMITTED
+  POSTPONED
+  EXCLUDED
+  SANCTION
+}
+
+model School {
+  id        String       @id @default(cuid())
+  name      String
+  code      String       @unique
+  status    SchoolStatus @default(ACTIVE)
+  createdAt DateTime     @default(now())
+  users     User[]
+  students  Student[]
+  classes   SchoolClass[]
+
+  @@index([status])
+}
+
+model Role {
+  id    String   @id @default(cuid())
+  name  RoleName @unique
+  users User[]
+}
+
+model User {
+  id           String   @id @default(cuid())
+  schoolId     String?
+  email        String   @unique
+  passwordHash String
+  fullName     String
+  active       Boolean  @default(true)
+  twoFactorEnabled Boolean @default(false)
+  roleId       String
+  role         Role     @relation(fields: [roleId], references: [id])
+  school       School?  @relation(fields: [schoolId], references: [id])
+  createdAt    DateTime @default(now())
+  sessions     Session[]
+  auditLogs    AuditLog[]
+
+  @@index([schoolId, active])
+  @@index([roleId])
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  userId    String
+  tokenHash String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+}
+
+model ActivationCode {
+  id        String   @id @default(cuid())
+  schoolId  String
+  studentId String
+  codeHash  String   @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime @default(now())
+
+  @@index([schoolId, expiresAt])
+  @@index([studentId])
+}
+
+model Student {
+  id         String    @id @default(cuid())
+  schoolId   String
+  userId     String?   @unique
+  enrollment String
+  firstName  String
+  lastName   String
+  birthDate  DateTime?
+  active     Boolean   @default(true)
+  school     School    @relation(fields: [schoolId], references: [id])
+  guardians  GuardianStudent[]
+  enrollments Enrollment[]
+  grades     Grade[]
+  attendances Attendance[]
+  decisions  Decision[]
+  fees       Fee[]
+  payments   Payment[]
+
+  @@unique([schoolId, enrollment])
+  @@index([schoolId, lastName])
+  @@index([schoolId, active])
+}
+
+model GuardianStudent {
+  schoolId  String
+  guardianId String
+  studentId String
+  student   Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@id([guardianId, studentId])
+  @@index([schoolId, guardianId])
+}
+
+model SchoolYear {
+  id        String       @id @default(cuid())
+  schoolId  String
+  name      String
+  startDate DateTime
+  endDate   DateTime
+  active    Boolean      @default(false)
+  classes   SchoolClass[]
+  enrollments Enrollment[]
+
+  @@unique([schoolId, name])
+  @@index([schoolId, active])
+}
+
+model SchoolClass {
+  id        String   @id @default(cuid())
+  schoolId  String
+  schoolYearId String
+  name      String
+  section   String?
+  school    School   @relation(fields: [schoolId], references: [id])
+  schoolYear SchoolYear @relation(fields: [schoolYearId], references: [id])
+  enrollments Enrollment[]
+
+  @@unique([schoolId, schoolYearId, name])
+  @@index([schoolId, schoolYearId])
+}
+
+model Subject {
+  id       String  @id @default(cuid())
+  schoolId String
+  name     String
+  grades   Grade[]
+
+  @@unique([schoolId, name])
+  @@index([schoolId])
+}
+
+model Enrollment {
+  id        String      @id @default(cuid())
+  schoolId  String
+  studentId String
+  classId   String
+  schoolYearId String
+  student   Student     @relation(fields: [studentId], references: [id])
+  class     SchoolClass @relation(fields: [classId], references: [id])
+  schoolYear SchoolYear @relation(fields: [schoolYearId], references: [id])
+
+  @@unique([schoolId, studentId, schoolYearId])
+  @@index([schoolId, classId])
+  @@index([schoolId, schoolYearId])
+}
+
+model Grade {
+  id        String   @id @default(cuid())
+  schoolId  String
+  studentId String
+  subjectId String
+  period    Int
+  value     Decimal  @db.Decimal(5, 2)
+  authorId  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  student   Student  @relation(fields: [studentId], references: [id])
+  subject   Subject  @relation(fields: [subjectId], references: [id])
+  history   GradeHistory[]
+
+  @@unique([schoolId, studentId, subjectId, period])
+  @@index([schoolId, studentId, period])
+}
+
+model GradeHistory {
+  id        String   @id @default(cuid())
+  gradeId   String
+  authorId  String
+  oldValue  Decimal? @db.Decimal(5, 2)
+  newValue  Decimal  @db.Decimal(5, 2)
+  changedAt DateTime @default(now())
+  grade     Grade    @relation(fields: [gradeId], references: [id], onDelete: Cascade)
+
+  @@index([gradeId, changedAt])
+}
+
+model ReportCard {
+  id             String   @id @default(cuid())
+  schoolId       String
+  studentId      String
+  schoolYearId   String
+  period         Int
+  verificationCode String @unique
+  publishedAt    DateTime?
+
+  @@unique([schoolId, studentId, schoolYearId, period])
+  @@index([schoolId, studentId])
+}
+
+model Attendance {
+  id        String           @id @default(cuid())
+  schoolId  String
+  studentId String
+  date      DateTime         @db.Date
+  arrivedAt DateTime?
+  leftAt    DateTime?
+  status    AttendanceStatus
+  justification String?
+  student   Student          @relation(fields: [studentId], references: [id])
+
+  @@unique([schoolId, studentId, date])
+  @@index([schoolId, date])
+  @@index([schoolId, studentId, date])
+}
+
+model Decision {
+  id        String       @id @default(cuid())
+  schoolId  String
+  studentId String
+  type      DecisionType
+  reason    String
+  decidedAt DateTime
+  authorId  String
+  student   Student      @relation(fields: [studentId], references: [id])
+
+  @@index([schoolId, studentId, decidedAt])
+}
+
+model Fee {
+  id        String   @id @default(cuid())
+  schoolId  String
+  studentId String
+  name      String
+  amount    Decimal  @db.Decimal(14, 2)
+  currency  Currency
+  dueAt     DateTime
+  student   Student  @relation(fields: [studentId], references: [id])
+  payments  Payment[]
+
+  @@index([schoolId, studentId, dueAt])
+  @@index([schoolId, currency])
+}
+
+model Payment {
+  id        String   @id @default(cuid())
+  schoolId  String
+  studentId String
+  feeId     String
+  amount    Decimal  @db.Decimal(14, 2)
+  currency  Currency
+  paidAt    DateTime @default(now())
+  receiptNo String   @unique
+  student   Student  @relation(fields: [studentId], references: [id])
+  fee       Fee      @relation(fields: [feeId], references: [id])
+
+  @@index([schoolId, studentId, paidAt])
+  @@index([schoolId, feeId])
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  schoolId  String?
+  actorId   String
+  action    String
+  details   Json
+  createdAt DateTime @default(now())
+  actor     User     @relation(fields: [actorId], references: [id])
+
+  @@index([schoolId, createdAt])
+  @@index([actorId, createdAt])
+}

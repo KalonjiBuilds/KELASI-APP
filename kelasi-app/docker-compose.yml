@@ -1,0 +1,28 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: kelasi
+      POSTGRES_USER: kelasi
+      POSTGRES_PASSWORD: kelasi
+    ports:
+      - "5432:5432"
+    volumes:
+      - kelasi_postgres:/var/lib/postgresql/data
+
+  postgres_test:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: kelasi_test
+      POSTGRES_USER: kelasi
+      POSTGRES_PASSWORD: kelasi
+    ports:
+      - "5433:5432"
+    volumes:
+      - kelasi_postgres_test:/var/lib/postgresql/data
+
+volumes:
+  kelasi_postgres:
+  kelasi_postgres_test:

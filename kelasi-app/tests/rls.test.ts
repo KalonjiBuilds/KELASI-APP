@@ -1,0 +1,40 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import pg from "pg";
+
+const connectionString = process.env.DATABASE_URL ?? "postgresql://kelasi:kelasi@localhost:5432/kelasi";
+
+async function withRestrictedRole<T>(schoolId: string, operation: (client: pg.Client) => Promise<T>): Promise<T> {
+  const client = new pg.Client({ connectionString });
+  await client.connect();
+  try {
+    await client.query("BEGIN");
+    await client.query("SET LOCAL ROLE kelasi_app");
+    await client.query("SELECT set_config('app.school_id', $1, true)", [schoolId]);
+    return await operation(client);
+  } finally {
+    await client.query("ROLLBACK");
+    await client.end();
+  }
+}
+
+test("RLS Student: school A cannot read school B", async () => {
+  const admin = new pg.Client({ connectionString });
+  await admin.connect();
+  const schools = (await admin.query(`SELECT id, code FROM "School" ORDER BY code LIMIT 2`)).rows as Array<{ id: string; code: string }>;
+  await admin.end();
+  assert.equal(schools.length >= 2, true);
+
+  const schoolA = schools[0];
+  const schoolB = schools[1];
+  const rowsA = await withRestrictedRole(schoolA.id, (client) =>
+    client.query(`SELECT id, "schoolId" FROM "Student"`).then((result) => result.rows),
+  );
+  const rowsB = await withRestrictedRole(schoolB.id, (client) =>
+    client.query(`SELECT id, "schoolId" FROM "Student"`).then((result) => result.rows),
+  );
+
+  assert.ok(rowsA.every((row) => row.schoolId === schoolA.id));
+  assert.ok(rowsB.every((row) => row.schoolId === schoolB.id));
+  assert.notDeepEqual(rowsA.map((row) => row.id), rowsB.map((row) => row.id));
+});
