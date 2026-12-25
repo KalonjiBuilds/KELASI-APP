@@ -2,6 +2,7 @@ import AppShell from "@/components/AppShell";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { redirect } from "next/navigation";
+import { homePathForRole } from "@/lib/roles";
 
 export const instant = false;
 
@@ -15,6 +16,7 @@ function money(value: number | string, currency: "CDF" | "USD") {
 export default async function FeesPage() {
   const session = await getSession();
   if (!session) redirect("/login");
+  if (session.role !== "PARENT") redirect(homePathForRole(session.role));
 
   const result = await prisma.$transaction(async (tx) => {
     await tx.$executeRaw`SELECT set_config('app.school_id', ${session.schoolId ?? ""}, true)`;
@@ -50,7 +52,7 @@ export default async function FeesPage() {
           {balances.map((balance) => (
             <article key={balance.currency} className="rounded-lg border border-[#e5e7eb] bg-white p-5 card-shadow">
               <div className="flex items-center justify-between"><p className="text-sm font-semibold text-slate-700">Solde en {balance.currency}</p><span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-500">{balance.currency}</span></div>
-              <p className="mt-4 font-display text-3xl font-bold text-[#12307e]">{money(balance.remaining, balance.currency)} {balance.currency}</p>
+              <p className="mt-4 font-display text-3xl font-bold text-[var(--brand-primary)]">{money(balance.remaining, balance.currency)} {balance.currency}</p>
               <div className="mt-4 grid grid-cols-2 gap-3 text-xs"><div className="rounded-lg bg-slate-50 p-3"><p className="text-slate-400">Attendu</p><p className="mt-1 font-semibold">{money(balance.expected, balance.currency)}</p></div><div className="rounded-lg bg-emerald-50 p-3"><p className="text-slate-400">Payé</p><p className="mt-1 font-semibold text-[#059669]">{money(balance.paid, balance.currency)}</p></div></div>
             </article>
           ))}

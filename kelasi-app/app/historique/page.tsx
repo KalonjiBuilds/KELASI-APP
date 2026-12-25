@@ -2,12 +2,14 @@ import AppShell from "@/components/AppShell";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { redirect } from "next/navigation";
+import { homePathForRole } from "@/lib/roles";
 
 export const instant = false;
 
 export default async function HistoryPage({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
   const session = await getSession();
   if (!session) redirect("/login");
+  if (session.role !== "PARENT") redirect(homePathForRole(session.role));
   const page = Math.max(1, Number((await searchParams).page ?? "1"));
   const pageSize = 10;
 
@@ -38,7 +40,7 @@ export default async function HistoryPage({ searchParams }: { searchParams: Prom
               <article key={payment.id} className="flex items-center justify-between px-5 py-4"><div><p className="text-sm font-semibold">{payment.fee.name}</p><p className="mt-1 text-xs text-slate-400">{payment.paidAt.toLocaleDateString("fr-FR")} · {payment.receiptNo}</p></div><div className="text-right"><p className="font-display text-lg font-bold text-[#059669]">{Number(payment.amount).toLocaleString("fr-CD")} {payment.currency}</p><span className="text-xs text-slate-400">Payé</span></div></article>
             ))}</div>
           ) : <p className="px-5 py-10 text-center text-sm text-slate-500">Aucun paiement enregistré.</p>}
-          <div className="flex justify-between border-t border-slate-100 px-5 py-3 text-xs"><a href={`/historique?page=${Math.max(1, page - 1)}`} className={page <= 1 ? "pointer-events-none text-slate-300" : "font-semibold text-[#12307e]"}>Précédent</a><span className="text-slate-400">{page} / {totalPages}</span><a href={`/historique?page=${Math.min(totalPages, page + 1)}`} className={page >= totalPages ? "pointer-events-none text-slate-300" : "font-semibold text-[#12307e]"}>Suivant</a></div>
+          <div className="flex justify-between border-t border-slate-100 px-5 py-3 text-xs"><a href={`/historique?page=${Math.max(1, page - 1)}`} className={page <= 1 ? "pointer-events-none text-slate-300" : "font-semibold text-[var(--brand-primary)]"}>Précédent</a><span className="text-slate-400">{page} / {totalPages}</span><a href={`/historique?page=${Math.min(totalPages, page + 1)}`} className={page >= totalPages ? "pointer-events-none text-slate-300" : "font-semibold text-[var(--brand-primary)]"}>Suivant</a></div>
         </section>
       </div>
     </AppShell>

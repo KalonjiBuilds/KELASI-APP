@@ -3,6 +3,7 @@ import { createHmac } from "node:crypto";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient, RoleName } from "@prisma/client";
 import pg from "pg";
+import { schoolCycles, schoolSections } from "../lib/school-catalog";
 
 const pool = new pg.Pool({
   connectionString: process.env.MIGRATION_DATABASE_URL ?? "postgresql://kelasi:kelasi@localhost:5432/kelasi",
@@ -17,14 +18,89 @@ async function main() {
   const schoolOne = await prisma.school.upsert({
     where: { code: "KIN-001" },
     update: {},
-    create: { name: "Institut Mwangaza", code: "KIN-001" },
+    create: {
+      name: "Institut Mwangaza",
+      code: "KIN-001",
+      motto: "Grandir par le savoir",
+      address: "Kinshasa, Gombe",
+      contactEmail: "contact@mwangaza.kelasi.cd",
+      primaryColor: "#12307e",
+      secondaryColor: "#2563eb",
+    },
   });
-  await prisma.school.upsert({
+  const schoolTwo = await prisma.school.upsert({
     where: { code: "LUB-001" },
     update: {},
-    create: { name: "École Horizon", code: "LUB-001" },
+    create: {
+      name: "École Horizon",
+      code: "LUB-001",
+      motto: "Apprendre et s'épanouir",
+      address: "Lubumbashi, Katuba",
+      contactEmail: "contact@horizon.kelasi.cd",
+      primaryColor: "#167d76",
+      secondaryColor: "#e0a526",
+    },
   });
 
+  const cycles = new Map<string, { id: string; promotions: Map<string, { id: string }> }>();
+  for (const definition of schoolCycles) {
+    const cycle = await prisma.cycle.upsert({
+      where: { code: definition.code },
+      update: {},
+      create: { code: definition.code, name: definition.name, sortOrder: definition.sortOrder },
+    });
+    const promotions = new Map<string, { id: string }>();
+    for (const promotionDefinition of definition.promotions) {
+      const promotion = await prisma.promotion.upsert({
+        where: { cycleId_code: { cycleId: cycle.id, code: promotionDefinition.code } },
+        update: {},
+        create: { ...promotionDefinition, cycleId: cycle.id },
+      });
+      promotions.set(promotionDefinition.code, promotion);
+    }
+    cycles.set(definition.code, { id: cycle.id, promotions });
+  }
+
+  const options = new Map<string, { id: string }>();
+  const sections = new Map<string, { id: string; options: Array<{ code: string; id: string }> }>();
+  for (const definition of schoolSections) {
+    const section = await prisma.section.upsert({
+      where: { code: definition.code },
+      update: {},
+      create: { code: definition.code, name: definition.name, sortOrder: definition.sortOrder },
+    });
+    const sectionOptions: Array<{ code: string; id: string }> = [];
+    for (const optionDefinition of definition.options) {
+      const option = await prisma.option.upsert({
+        where: { sectionId_code: { sectionId: section.id, code: optionDefinition.code } },
+        update: {},
+        create: { ...optionDefinition, sectionId: section.id },
+      });
+      options.set(optionDefinition.code, option);
+      sectionOptions.push({ code: optionDefinition.code, id: option.id });
+    }
+    sections.set(definition.code, { id: section.id, options: sectionOptions });
+  }
+
+  const allCycleIds = [...cycles.values()].map((cycle) => cycle.id);
+  const allPromotionIds = [...cycles.values()].flatMap((cycle) => [...cycle.promotions.values()].map((promotion) => promotion.id));
+  const primaryCycle = cycles.get("PRIMAIRE");
+  if (!primaryCycle) throw new Error("Cycle primaire absent du catalogue.");
+
+  for (const school of [schoolOne, schoolTwo]) {
+    if (!(await prisma.schoolCycle.count({ where: { schoolId: school.id } }))) {
+      const cycleIds = school.id === schoolOne.id ? allCycleIds : [primaryCycle.id];
+      await prisma.schoolCycle.createMany({ data: cycleIds.map((cycleId) => ({ schoolId: school.id, cycleId })) });
+      const promotionIds = school.id === schoolOne.id
+        ? allPromotionIds
+        : [...primaryCycle.promotions.values()].map((promotion) => promotion.id);
+      await prisma.schoolPromotion.createMany({ data: promotionIds.map((promotionId) => ({ schoolId: school.id, promotionId })) });
+    }
+    if (school.id === schoolOne.id && !(await prisma.schoolSection.count({ where: { schoolId: school.id } }))) {
+      await prisma.schoolSection.createMany({ data: [...sections.values()].map(({ id }) => ({ schoolId: school.id, sectionId: id })) });
+      await prisma.schoolOption.createMany({ data: [...options.values()].map(({ id }) => ({ schoolId: school.id, optionId: id })) });
+    }
+  }
   const password = await bcrypt.hash("demo2026", 12);
   const parentRole = await prisma.role.findUniqueOrThrow({ where: { name: "PARENT" } });
   const adminRole = await prisma.role.findUniqueOrThrow({ where: { name: "SCHOOL_ADMIN" } });
@@ -47,7 +123,7 @@ async function main() {
   await prisma.user.upsert({
     where: { email: "super@kelasi.cd" },
     update: {},
-    create: { email: "super@kelasi.cd", fullName: "Propriétaire Kelasi", passwordHash: password, roleId: superRole.id, twoFactorEnabled: true },
+    create: { email: "super@kelasi.cd", fullName: "Propriétaire Kelasi", passwordHash: password, roleId: superRole.id },
   });
 
   const parentAccounts = [
@@ -91,14 +167,67 @@ async function main() {
     update: {},
     create: { schoolId: schoolOne.id, name: "2026-2027", startDate: new Date("2026-09-01"), endDate: new Date("2027-07-31"), active: true },
   });
-  const classes = [] as Awaited<ReturnType<typeof prisma.schoolClass.create>>[];
-  for (const name of ["6e Scientifique A", "6e Littéraire A", "5e Scientifique A"]) {
-    classes.push(await prisma.schoolClass.upsert({
-      where: { schoolId_schoolYearId_name: { schoolId: schoolOne.id, schoolYearId: year.id, name } },
-      update: {},
-      create: { schoolId: schoolOne.id, schoolYearId: year.id, name },
-    }));
+  const yearTwo = await prisma.schoolYear.upsert({
+    where: { schoolId_name: { schoolId: schoolTwo.id, name: "2026-2027" } },
+    update: {},
+    create: { schoolId: schoolTwo.id, name: "2026-2027", startDate: new Date("2026-09-01"), endDate: new Date("2027-07-31"), active: true },
+  });
+  const mathematicsPromotion = cycles.get("HUMANITES")?.promotions.get("HUM-1");
+  const primaryPromotion = primaryCycle.promotions.get("PRI-1");
+  const mathematicsOption = options.get("MATHEMATIQUES-PHYSIQUE");
+  const latinOption = options.get("LATIN-PHILOSOPHIE");
+  const chemistryOption = options.get("CHIMIE-BIOLOGIE");
+  if (!mathematicsPromotion || !primaryPromotion || !mathematicsOption || !latinOption || !chemistryOption) {
+    throw new Error("Catalogue de démonstration incomplet.");
   }
+  const classDefinitions = [
+    { name: "1re Mathématiques-Physique A", legacyName: "6e Scientifique A", promotionId: mathematicsPromotion.id, optionId: mathematicsOption.id, subdivision: "A" },
+    { name: "1re Latin-Philosophie A", legacyName: "6e Littéraire A", promotionId: mathematicsPromotion.id, optionId: latinOption.id, subdivision: "A" },
+    { name: "1re Mathématiques-Physique B", legacyName: "5e Scientifique A", promotionId: mathematicsPromotion.id, optionId: mathematicsOption.id, subdivision: "B" },
+    { name: "1re Mathématiques-Physique C", legacyName: null, promotionId: mathematicsPromotion.id, optionId: mathematicsOption.id, subdivision: "C" },
+    { name: "1re Chimie-Biologie", legacyName: null, promotionId: mathematicsPromotion.id, optionId: chemistryOption.id, subdivision: null },
+  ];
+  const classes = [] as Awaited<ReturnType<typeof prisma.schoolClass.create>>[];
+  for (const definition of classDefinitions) {
+    const legacy = definition.legacyName
+      ? await prisma.schoolClass.findUnique({
+        where: { schoolId_schoolYearId_name: { schoolId: schoolOne.id, schoolYearId: year.id, name: definition.legacyName } },
+      })
+      : null;
+    const schoolClass = legacy
+      ? await prisma.schoolClass.update({
+        where: { id: legacy.id },
+        data: {
+          name: definition.name,
+          promotionId: definition.promotionId,
+          optionId: definition.optionId,
+          subdivision: definition.subdivision,
+        },
+      })
+      : await prisma.schoolClass.upsert({
+        where: { schoolId_schoolYearId_name: { schoolId: schoolOne.id, schoolYearId: year.id, name: definition.name } },
+        update: {},
+        create: {
+          schoolId: schoolOne.id,
+          schoolYearId: year.id,
+          name: definition.name,
+          promotionId: definition.promotionId,
+          optionId: definition.optionId,
+          subdivision: definition.subdivision,
+        },
+      });
+    classes.push(schoolClass);
+  }
+  await prisma.schoolClass.upsert({
+    where: { schoolId_schoolYearId_name: { schoolId: schoolTwo.id, schoolYearId: yearTwo.id, name: "1re primaire" } },
+    update: {},
+    create: {
+      schoolId: schoolTwo.id,
+      schoolYearId: yearTwo.id,
+      name: "1re primaire",
+      promotionId: primaryPromotion.id,
+    },
+  });
 
   const parent = await prisma.user.findUniqueOrThrow({ where: { email: "parent@kelasi.cd" } });
   const direction = await prisma.user.findUniqueOrThrow({ where: { email: "direction@kelasi.cd" } });
@@ -147,16 +276,18 @@ async function main() {
       const value = periodValues[period - 1][subjects.indexOf(subjectName)];
       const grade = await prisma.grade.upsert({
         where: {
-          schoolId_studentId_subjectId_period: {
+          schoolId_studentId_subjectId_schoolYearId_period: {
             schoolId: schoolOne.id,
             studentId: firstStudent.id,
             subjectId: subject.id,
+            schoolYearId: year.id,
             period,
           },
         },
         update: { value },
         create: {
           schoolId: schoolOne.id,
+          schoolYearId: year.id,
           studentId: firstStudent.id,
           subjectId: subject.id,
           period,
@@ -164,14 +295,21 @@ async function main() {
           authorId: direction.id,
         },
       });
-      await prisma.gradeHistory.create({
-        data: {
-          gradeId: grade.id,
-          authorId: direction.id,
-          oldValue: period === 1 ? null : value - 3,
-          newValue: value,
-        },
+      const history = await prisma.gradeHistory.findFirst({
+        where: { schoolId: schoolOne.id, gradeId: grade.id, authorId: direction.id, newValue: value, newAppreciation: null },
+        select: { id: true },
       });
+      if (!history) {
+        await prisma.gradeHistory.create({
+          data: {
+            gradeId: grade.id,
+            schoolId: schoolOne.id,
+            authorId: direction.id,
+            oldValue: period === 1 ? null : value - 3,
+            newValue: value,
+          },
+        });
+      }
     }
   }
 
@@ -184,13 +322,13 @@ async function main() {
         period: 2,
       },
     },
-    update: { publishedAt: new Date("2026-12-20") },
+    update: { verificationCode: `KLS-${schoolOne.id}-20262027-P2-0142`, publishedAt: new Date("2026-12-20") },
     create: {
       schoolId: schoolOne.id,
       studentId: firstStudent.id,
       schoolYearId: year.id,
       period: 2,
-      verificationCode: "KLS-2026-P2-0142",
+      verificationCode: `KLS-${schoolOne.id}-20262027-P2-0142`,
       publishedAt: new Date("2026-12-20"),
     },
   });

@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { createSession, verifyPassword } from "@/lib/auth";
+import { createSession, createTwoFactorChallenge, verifyPassword } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { homePathForRole } from "@/lib/roles";
+import { generateTotpSecret, totpUri } from "@/lib/totp";
 
 const schema = z.object({
   email: z.email(),
@@ -9,7 +11,13 @@ const schema = z.object({
 });
 
 export async function POST(request: Request) {
-  const body = schema.safeParse(await request.json());
+  let input: unknown;
+  try {
+    input = await request.json();
+  } catch {
+    return NextResponse.json({ error: "Requête JSON invalide." }, { status: 400 });
+  }
+  const body = schema.safeParse(input);
   if (!body.success) {
     return NextResponse.json({ error: "Adresse e-mail ou mot de passe invalide." }, { status: 400 });
   }
@@ -22,12 +30,29 @@ export async function POST(request: Request) {
     full_name: string;
     active: boolean;
     role_name: string;
+    two_factor_enabled: boolean;
+    two_factor_secret: string | null;
   }>>`
     SELECT * FROM app.authenticate_user(${body.data.email.toLowerCase()})
   `;
   const user = users[0];
   if (!user || !user.active || !(await verifyPassword(body.data.password, user.password_hash))) {
     return NextResponse.json({ error: "Adresse e-mail ou mot de passe incorrect." }, { status: 401 });
+  }
+
+  if (user.role_name === "SUPERADMIN") {
+    const setupRequired = !user.two_factor_enabled || !user.two_factor_secret;
+    const setupSecret = setupRequired ? generateTotpSecret() : undefined;
+    await createTwoFactorChallenge({
+      userId: user.id,
+      mode: setupRequired ? "setup" : "verify",
+      ...(setupSecret ? { secret: setupSecret } : {}),
+    });
+    return NextResponse.json({
+      twoFactorRequired: true,
+      setupRequired,
+      ...(setupSecret ? { otpauthUri: totpUri(setupSecret, user.email) } : {}),
+    });
   }
 
   await createSession({
@@ -39,5 +64,6 @@ export async function POST(request: Request) {
 
   return NextResponse.json({
     role: user.role_name,
+    destination: homePathForRole(user.role_name),
   });
 }

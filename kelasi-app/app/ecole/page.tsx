@@ -2,6 +2,8 @@ import AppShell from "@/components/AppShell";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { redirect } from "next/navigation";
+import { homePathForRole } from "@/lib/roles";
+import Link from "next/link";
 
 export const instant = false;
 
@@ -9,7 +11,8 @@ export default async function SchoolPage() {
   const session = await getSession();
   if (!session) redirect("/login");
   const schoolRoles = ["SCHOOL_ADMIN", "DIRECTION", "ACCOUNTANT", "TEACHER", "SUPERVISOR"];
-  if (!schoolRoles.includes(session.role)) redirect("/dashboard");
+  if (!schoolRoles.includes(session.role)) redirect(homePathForRole(session.role));
+  if (!session.schoolId) redirect("/login");
 
   const data = await prisma.$transaction(async (tx) => {
     await tx.$executeRaw`SELECT set_config('app.school_id', ${session.schoolId ?? ""}, true)`;
@@ -40,20 +43,19 @@ export default async function SchoolPage() {
 
         <section className="mt-7 grid grid-cols-2 gap-4 xl:grid-cols-5">
           {[["Élèves", data.students], ["Classes", data.classes], ["Sous-comptes", data.subaccounts], ["Frais", data.fees], ["Paiements", data.payments]].map(([label, value]) => (
-            <article key={String(label)} className="rounded-lg border border-[#e5e7eb] bg-white p-4 card-shadow"><p className="text-xs text-slate-400">{label}</p><p className="mt-2 font-display text-2xl font-bold text-[#12307e]">{value}</p></article>
+            <article key={String(label)} className="rounded-lg border border-[#e5e7eb] bg-white p-4 card-shadow"><p className="text-xs text-slate-400">{label}</p><p className="mt-2 font-display text-2xl font-bold text-[var(--brand-primary)]">{value}</p></article>
           ))}
         </section>
 
         <section className="mt-5 grid gap-5 lg:grid-cols-2">
           {canManageSchool && (
             <article className="rounded-lg border border-[#e5e7eb] bg-white p-5 card-shadow">
-              <h2 className="font-display text-xl">Nouvel élève</h2>
-              <form id="student-form" className="mt-5 grid gap-3">
-                <input name="firstName" required placeholder="Prénom" className="h-11 rounded-lg border border-slate-200 px-3" />
-                <input name="lastName" required placeholder="Nom" className="h-11 rounded-lg border border-slate-200 px-3" />
-                <input name="enrollment" required placeholder="Matricule" className="h-11 rounded-lg border border-slate-200 px-3" />
-                <button type="button" id="create-student" className="h-11 rounded-lg bg-[#12307e] text-sm font-bold text-white">Ajouter l&apos;élève</button>
-              </form>
+              <h2 className="font-display text-xl">Structure et élèves</h2>
+              <p className="mt-2 text-sm text-slate-500">Configurez les cycles, les classes de l’année et les inscriptions.</p>
+              <div className="mt-5 flex flex-wrap gap-3">
+                <Link href="/ecole/classes" className="flex h-10 items-center rounded-lg border border-[var(--brand-primary)] px-4 text-sm font-semibold text-[var(--brand-primary)]">Configurer les classes</Link>
+                <Link href="/ecole/eleves" className="flex h-10 items-center rounded-lg bg-[var(--brand-primary)] px-4 text-sm font-bold text-[var(--brand-on-primary)]">Gérer les élèves</Link>
+              </div>
             </article>
           )}
           {canManageSchool && (
@@ -64,7 +66,7 @@ export default async function SchoolPage() {
                 <input name="email" required type="email" placeholder="Adresse e-mail" className="h-11 rounded-lg border border-slate-200 px-3" />
                 <input name="password" required type="password" minLength={8} placeholder="Mot de passe provisoire" className="h-11 rounded-lg border border-slate-200 px-3" />
                 <select name="role" className="h-11 rounded-lg border border-slate-200 px-3"><option value="DIRECTION">Direction</option><option value="ACCOUNTANT">Comptable</option><option value="TEACHER">Enseignant</option><option value="SUPERVISOR">Surveillant</option></select>
-                <button type="button" id="create-subaccount" className="h-11 rounded-lg border border-[#12307e] text-sm font-bold text-[#12307e]">Créer le sous-compte</button>
+                <button type="button" id="create-subaccount" className="h-11 rounded-lg border border-[var(--brand-primary)] text-sm font-bold text-[var(--brand-primary)]">Créer le sous-compte</button>
               </form>
             </article>
           )}
@@ -93,13 +95,6 @@ export default async function SchoolPage() {
         </section>
       </div>
       {canManageSchool && <script dangerouslySetInnerHTML={{ __html: `
-        document.getElementById('create-student')?.addEventListener('click', async () => {
-          const form = document.getElementById('student-form');
-          const body = Object.fromEntries(new FormData(form));
-          const response = await fetch('/api/ecole/students', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body) });
-          alert(response.ok ? 'Élève ajouté.' : (await response.json()).error);
-          if (response.ok) location.reload();
-        });
         document.getElementById('create-subaccount')?.addEventListener('click', async () => {
           const form = document.getElementById('subaccount-form');
           const body = Object.fromEntries(new FormData(form));

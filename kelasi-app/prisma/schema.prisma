@@ -42,14 +42,26 @@ enum DecisionType {
 }
 
 model School {
-  id        String       @id @default(cuid())
-  name      String
-  code      String       @unique
-  status    SchoolStatus @default(ACTIVE)
-  createdAt DateTime     @default(now())
-  users     User[]
-  students  Student[]
-  classes   SchoolClass[]
+  id               String            @id @default(cuid())
+  name             String
+  code             String            @unique
+  status           SchoolStatus      @default(ACTIVE)
+  logoUrl          String?
+  motto            String?
+  address          String?
+  contactEmail     String?
+  contactPhone     String?
+  primaryColor     String            @default("#12307e")
+  secondaryColor   String            @default("#2563eb")
+  createdAt        DateTime          @default(now())
+  users            User[]
+  students         Student[]
+  classes          SchoolClass[]
+  schoolCycles     SchoolCycle[]
+  schoolPromotions SchoolPromotion[]
+  schoolSections   SchoolSection[]
+  schoolOptions    SchoolOption[]
+  announcements   Announcement[]
 
   @@index([status])
 }
@@ -61,19 +73,21 @@ model Role {
 }
 
 model User {
-  id           String   @id @default(cuid())
-  schoolId     String?
-  email        String   @unique
-  passwordHash String
-  fullName     String
-  active       Boolean  @default(true)
-  twoFactorEnabled Boolean @default(false)
-  roleId       String
-  role         Role     @relation(fields: [roleId], references: [id])
-  school       School?  @relation(fields: [schoolId], references: [id])
-  createdAt    DateTime @default(now())
-  sessions     Session[]
-  auditLogs    AuditLog[]
+  id                   String     @id @default(cuid())
+  schoolId             String?
+  email                String     @unique
+  passwordHash         String
+  fullName             String
+  active               Boolean    @default(true)
+  twoFactorEnabled     Boolean    @default(false)
+  twoFactorSecret      String?
+  twoFactorLastCounter BigInt?
+  roleId               String
+  role                 Role       @relation(fields: [roleId], references: [id])
+  school               School?    @relation(fields: [schoolId], references: [id])
+  createdAt            DateTime   @default(now())
+  sessions             Session[]
+  auditLogs            AuditLog[]
 
   @@index([schoolId, active])
   @@index([roleId])
@@ -91,98 +105,203 @@ model Session {
 }
 
 model ActivationCode {
-  id        String   @id @default(cuid())
+  id        String    @id @default(cuid())
   schoolId  String
   studentId String
-  codeHash  String   @unique
+  codeHash  String    @unique
   expiresAt DateTime
   usedAt    DateTime?
-  createdAt DateTime @default(now())
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+  student   Student   @relation(fields: [studentId, schoolId], references: [id, schoolId], onDelete: Cascade)
 
-  @@index([schoolId, expiresAt])
-  @@index([studentId])
+  @@index([schoolId, expiresAt, usedAt, revokedAt])
+  @@index([studentId, createdAt])
 }
 
 model Student {
-  id         String    @id @default(cuid())
-  schoolId   String
-  userId     String?   @unique
-  enrollment String
-  firstName  String
-  lastName   String
-  birthDate  DateTime?
-  active     Boolean   @default(true)
-  school     School    @relation(fields: [schoolId], references: [id])
-  guardians  GuardianStudent[]
-  enrollments Enrollment[]
-  grades     Grade[]
-  attendances Attendance[]
-  decisions  Decision[]
-  fees       Fee[]
-  payments   Payment[]
+  id              String            @id @default(cuid())
+  schoolId        String
+  userId          String?           @unique
+  enrollment      String
+  firstName       String
+  lastName        String
+  birthDate       DateTime?
+  active          Boolean           @default(true)
+  school          School            @relation(fields: [schoolId], references: [id])
+  guardians       GuardianStudent[]
+  enrollments     Enrollment[]
+  activationCodes ActivationCode[]
+  grades          Grade[]
+  attendances     Attendance[]
+  decisions       Decision[]
+  fees            Fee[]
+  payments        Payment[]
 
   @@unique([schoolId, enrollment])
+  @@unique([id, schoolId])
   @@index([schoolId, lastName])
   @@index([schoolId, active])
 }
 
 model GuardianStudent {
-  schoolId  String
+  schoolId   String
   guardianId String
-  studentId String
-  student   Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  studentId  String
+  student    Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
 
   @@id([guardianId, studentId])
   @@index([schoolId, guardianId])
 }
 
 model SchoolYear {
-  id        String       @id @default(cuid())
-  schoolId  String
-  name      String
-  startDate DateTime
-  endDate   DateTime
-  active    Boolean      @default(false)
-  classes   SchoolClass[]
+  id          String        @id @default(cuid())
+  schoolId    String
+  name        String
+  startDate   DateTime
+  endDate     DateTime
+  active      Boolean       @default(false)
+  classes     SchoolClass[]
   enrollments Enrollment[]
+  grades      Grade[]
 
   @@unique([schoolId, name])
+  @@unique([id, schoolId])
   @@index([schoolId, active])
 }
 
-model SchoolClass {
-  id        String   @id @default(cuid())
+model Cycle {
+  id           String        @id @default(cuid())
+  code         String        @unique
+  name         String        @unique
+  sortOrder    Int           @unique
+  promotions   Promotion[]
+  schoolCycles SchoolCycle[]
+}
+
+model Promotion {
+  id               String            @id @default(cuid())
+  cycleId          String
+  code             String
+  name             String
+  sortOrder        Int
+  cycle            Cycle             @relation(fields: [cycleId], references: [id], onDelete: Cascade)
+  schoolPromotions SchoolPromotion[]
+  classes          SchoolClass[]
+
+  @@unique([cycleId, code])
+  @@unique([cycleId, sortOrder])
+  @@index([cycleId, sortOrder])
+}
+
+model Section {
+  id             String          @id @default(cuid())
+  code           String          @unique
+  name           String          @unique
+  sortOrder      Int             @unique
+  active         Boolean         @default(true)
+  options        Option[]
+  schoolSections SchoolSection[]
+}
+
+model Option {
+  id            String         @id @default(cuid())
+  sectionId     String
+  code          String
+  name          String
+  sortOrder     Int
+  active        Boolean        @default(true)
+  section       Section        @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  schoolOptions SchoolOption[]
+  classes       SchoolClass[]
+
+  @@unique([sectionId, code])
+  @@unique([sectionId, name])
+  @@index([sectionId, sortOrder])
+}
+
+model SchoolCycle {
+  schoolId String
+  cycleId  String
+  school   School @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  cycle    Cycle  @relation(fields: [cycleId], references: [id], onDelete: Cascade)
+
+  @@id([schoolId, cycleId])
+  @@index([cycleId])
+}
+
+model SchoolPromotion {
+  schoolId    String
+  promotionId String
+  school      School    @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  promotion   Promotion @relation(fields: [promotionId], references: [id], onDelete: Cascade)
+
+  @@id([schoolId, promotionId])
+  @@index([promotionId])
+}
+
+model SchoolSection {
   schoolId  String
+  sectionId String
+  school    School  @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  section   Section @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+
+  @@id([schoolId, sectionId])
+  @@index([sectionId])
+}
+
+model SchoolOption {
+  schoolId String
+  optionId String
+  school   School @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  option   Option @relation(fields: [optionId], references: [id], onDelete: Cascade)
+
+  @@id([schoolId, optionId])
+  @@index([optionId])
+}
+
+model SchoolClass {
+  id           String       @id @default(cuid())
+  schoolId     String
   schoolYearId String
-  name      String
-  section   String?
-  school    School   @relation(fields: [schoolId], references: [id])
-  schoolYear SchoolYear @relation(fields: [schoolYearId], references: [id])
-  enrollments Enrollment[]
+  name         String
+  section      String?
+  promotionId  String?
+  optionId     String?
+  subdivision  String?
+  school       School       @relation(fields: [schoolId], references: [id])
+  schoolYear   SchoolYear   @relation(fields: [schoolYearId], references: [id])
+  promotion    Promotion?   @relation(fields: [promotionId], references: [id])
+  option       Option?      @relation(fields: [optionId], references: [id])
+  enrollments  Enrollment[]
 
   @@unique([schoolId, schoolYearId, name])
+  @@unique([id, schoolId, schoolYearId])
   @@index([schoolId, schoolYearId])
+  @@index([schoolId, schoolYearId, promotionId, optionId])
 }
 
 model Subject {
-  id       String  @id @default(cuid())
-  schoolId String
-  name     String
-  grades   Grade[]
+  id        String  @id @default(cuid())
+  schoolId  String
+  name      String
+  maxPoints Decimal @default(100.00) @db.Decimal(7, 2)
+  grades    Grade[]
 
   @@unique([schoolId, name])
+  @@unique([id, schoolId])
   @@index([schoolId])
 }
 
 model Enrollment {
-  id        String      @id @default(cuid())
-  schoolId  String
-  studentId String
-  classId   String
+  id           String      @id @default(cuid())
+  schoolId     String
+  studentId    String
+  classId      String
   schoolYearId String
-  student   Student     @relation(fields: [studentId], references: [id])
-  class     SchoolClass @relation(fields: [classId], references: [id])
-  schoolYear SchoolYear @relation(fields: [schoolYearId], references: [id])
+  student      Student     @relation(fields: [studentId, schoolId], references: [id, schoolId])
+  class        SchoolClass @relation(fields: [classId, schoolId, schoolYearId], references: [id, schoolId, schoolYearId])
+  schoolYear   SchoolYear  @relation(fields: [schoolYearId, schoolId], references: [id, schoolId])
 
   @@unique([schoolId, studentId, schoolYearId])
   @@index([schoolId, classId])
@@ -190,58 +309,66 @@ model Enrollment {
 }
 
 model Grade {
-  id        String   @id @default(cuid())
-  schoolId  String
-  studentId String
-  subjectId String
-  period    Int
-  value     Decimal  @db.Decimal(5, 2)
-  authorId  String
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  student   Student  @relation(fields: [studentId], references: [id])
-  subject   Subject  @relation(fields: [subjectId], references: [id])
-  history   GradeHistory[]
+  id           String         @id @default(cuid())
+  schoolId     String
+  schoolYearId String
+  studentId    String
+  subjectId    String
+  period       Int
+  value        Decimal?       @db.Decimal(7, 2)
+  appreciation String?
+  authorId     String
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+  student      Student        @relation(fields: [studentId, schoolId], references: [id, schoolId])
+  schoolYear   SchoolYear     @relation(fields: [schoolYearId, schoolId], references: [id, schoolId])
+  subject      Subject        @relation(fields: [subjectId, schoolId], references: [id, schoolId])
+  history      GradeHistory[]
 
-  @@unique([schoolId, studentId, subjectId, period])
-  @@index([schoolId, studentId, period])
+  @@unique([schoolId, studentId, subjectId, schoolYearId, period])
+  @@unique([id, schoolId])
+  @@index([schoolId, schoolYearId, studentId, period])
+  @@index([schoolId, schoolYearId, subjectId, period])
 }
 
 model GradeHistory {
-  id        String   @id @default(cuid())
-  gradeId   String
-  authorId  String
-  oldValue  Decimal? @db.Decimal(5, 2)
-  newValue  Decimal  @db.Decimal(5, 2)
-  changedAt DateTime @default(now())
-  grade     Grade    @relation(fields: [gradeId], references: [id], onDelete: Cascade)
+  id              String   @id @default(cuid())
+  schoolId        String
+  gradeId         String
+  authorId        String
+  oldValue        Decimal? @db.Decimal(7, 2)
+  newValue        Decimal? @db.Decimal(7, 2)
+  oldAppreciation String?
+  newAppreciation String?
+  changedAt       DateTime @default(now())
+  grade           Grade    @relation(fields: [gradeId, schoolId], references: [id, schoolId], onDelete: Cascade)
 
-  @@index([gradeId, changedAt])
+  @@index([schoolId, gradeId, changedAt])
 }
 
 model ReportCard {
-  id             String   @id @default(cuid())
-  schoolId       String
-  studentId      String
-  schoolYearId   String
-  period         Int
-  verificationCode String @unique
-  publishedAt    DateTime?
+  id               String    @id @default(cuid())
+  schoolId         String
+  studentId        String
+  schoolYearId     String
+  period           Int
+  verificationCode String    @unique
+  publishedAt      DateTime?
 
   @@unique([schoolId, studentId, schoolYearId, period])
   @@index([schoolId, studentId])
 }
 
 model Attendance {
-  id        String           @id @default(cuid())
-  schoolId  String
-  studentId String
-  date      DateTime         @db.Date
-  arrivedAt DateTime?
-  leftAt    DateTime?
-  status    AttendanceStatus
+  id            String           @id @default(cuid())
+  schoolId      String
+  studentId     String
+  date          DateTime         @db.Date
+  arrivedAt     DateTime?
+  leftAt        DateTime?
+  status        AttendanceStatus
   justification String?
-  student   Student          @relation(fields: [studentId], references: [id])
+  student       Student          @relation(fields: [studentId], references: [id])
 
   @@unique([schoolId, studentId, date])
   @@index([schoolId, date])
@@ -261,15 +388,29 @@ model Decision {
   @@index([schoolId, studentId, decidedAt])
 }
 
+model Announcement {
+  id          String    @id @default(cuid())
+  schoolId    String
+  title       String    @db.VarChar(160)
+  body        String    @db.Text
+  authorId    String
+  publishedAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  school      School    @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+
+  @@index([schoolId, publishedAt, createdAt])
+}
+
 model Fee {
-  id        String   @id @default(cuid())
+  id        String    @id @default(cuid())
   schoolId  String
   studentId String
   name      String
-  amount    Decimal  @db.Decimal(14, 2)
+  amount    Decimal   @db.Decimal(14, 2)
   currency  Currency
   dueAt     DateTime
-  student   Student  @relation(fields: [studentId], references: [id])
+  student   Student   @relation(fields: [studentId], references: [id])
   payments  Payment[]
 
   @@index([schoolId, studentId, dueAt])

@@ -1,0 +1,140 @@
+export const schoolCycles = [
+  {
+    code: "MATERNELLE",
+    name: "Maternelle",
+    sortOrder: 1,
+    promotions: [
+      { code: "MAT-1", name: "1re", sortOrder: 1 },
+      { code: "MAT-2", name: "2e", sortOrder: 2 },
+      { code: "MAT-3", name: "3e", sortOrder: 3 },
+    ],
+  },
+  {
+    code: "PRIMAIRE",
+    name: "Primaire",
+    sortOrder: 2,
+    promotions: [
+      { code: "PRI-1", name: "1re", sortOrder: 1 },
+      { code: "PRI-2", name: "2e", sortOrder: 2 },
+      { code: "PRI-3", name: "3e", sortOrder: 3 },
+      { code: "PRI-4", name: "4e", sortOrder: 4 },
+      { code: "PRI-5", name: "5e", sortOrder: 5 },
+      { code: "PRI-6", name: "6e", sortOrder: 6 },
+    ],
+  },
+  {
+    code: "CTEB",
+    name: "CTEB",
+    sortOrder: 3,
+    promotions: [
+      { code: "CTEB-7", name: "7e", sortOrder: 1 },
+      { code: "CTEB-8", name: "8e", sortOrder: 2 },
+    ],
+  },
+  {
+    code: "HUMANITES",
+    name: "Humanités",
+    sortOrder: 4,
+    promotions: [
+      { code: "HUM-1", name: "1re", sortOrder: 1 },
+      { code: "HUM-2", name: "2e", sortOrder: 2 },
+      { code: "HUM-3", name: "3e", sortOrder: 3 },
+      { code: "HUM-4", name: "4e", sortOrder: 4 },
+    ],
+  },
+] as const;
+
+export const schoolSections = [
+  {
+    code: "HUMANITES-SCIENTIFIQUES-LITTERAIRES",
+    name: "Humanités scientifiques et littéraires",
+    sortOrder: 1,
+    options: [
+      { code: "SCIENCES", name: "Sciences", sortOrder: 1 },
+      { code: "MATHEMATIQUES-PHYSIQUE", name: "Mathématiques-Physique", sortOrder: 2 },
+      { code: "CHIMIE-BIOLOGIE", name: "Chimie-Biologie", sortOrder: 3 },
+      { code: "LATIN-PHILOSOPHIE", name: "Latin-Philosophie", sortOrder: 4 },
+      { code: "LATIN-GREC", name: "Latin-Grec", sortOrder: 5 },
+    ],
+  },
+  {
+    code: "PEDAGOGIQUES",
+    name: "Pédagogiques",
+    sortOrder: 2,
+    options: [
+      { code: "PEDAGOGIE-GENERALE", name: "Pédagogie générale", sortOrder: 1 },
+      { code: "NORMALE", name: "Normale", sortOrder: 2 },
+      { code: "PEDAGOGIE-MATERNELLE", name: "Pédagogie maternelle", sortOrder: 3 },
+      { code: "EDUCATION-PHYSIQUE", name: "Éducation physique", sortOrder: 4 },
+    ],
+  },
+  {
+    code: "AGRICULTURE-AGRO-INDUSTRIE",
+    name: "Agriculture et agro-industrie",
+    sortOrder: 3,
+    options: [
+      { code: "AGRICULTURE-GENERALE", name: "Agriculture générale", sortOrder: 1 },
+      { code: "VETERINAIRE", name: "Vétérinaire", sortOrder: 2 },
+      { code: "FORESTERIE", name: "Foresterie", sortOrder: 3 },
+      { code: "INDUSTRIES-AGRICOLES", name: "Industries agricoles", sortOrder: 4 },
+      { code: "NUTRITION", name: "Nutrition", sortOrder: 5 },
+      { code: "PECHE-NAVIGATION", name: "Pêche et navigation", sortOrder: 6 },
+      { code: "PRODUCTION-SANTE-ANIMALES", name: "Production et santé animales", sortOrder: 7 },
+    ],
+  },
+  {
+    code: "COMMERCE-ADMINISTRATION",
+    name: "Commerce et administration",
+    sortOrder: 4,
+    options: [
+      { code: "COMMERCIALE-GESTION", name: "Commerciale et gestion", sortOrder: 1 },
+      { code: "SECRETARIAT-ADMINISTRATION", name: "Secrétariat-administration", sortOrder: 2 },
+      { code: "INFORMATIQUE-BUREAUTIQUE", name: "Informatique et bureautique", sortOrder: 3 },
+    ],
+  },
+  {
+    code: "BATIMENT",
+    name: "Bâtiment",
+    sortOrder: 5,
+    options: [
+      { code: "CONSTRUCTION", name: "Construction", sortOrder: 1 },
+      { code: "MACONNERIE", name: "Maçonnerie", sortOrder: 2 },
+      { code: "MENUISERIE-EBENISTERIE", name: "Menuiserie-ébénisterie", sortOrder: 3 },
+      { code: "PLOMBERIE", name: "Plomberie", sortOrder: 4 },
+    ],
+  },
+  {
+    code: "INDUSTRIE",
+    name: "Industrie",
+    sortOrder: 6,
+    options: [
+      { code: "MECANIQUE-GENERALE", name: "Mécanique générale", sortOrder: 1 },
+      { code: "MECANIQUE-AUTOMOBILE", name: "Mécanique automobile", sortOrder: 2 },
+      { code: "MECANIQUE-MACHINES-OUTILS", name: "Mécanique machines-outils", sortOrder: 3 },
+      { code: "METALLURGIE", name: "Métallurgie", sortOrder: 4 },
+      { code: "ELECTRICITE", name: "Électricité", sortOrder: 5 },
+      { code: "ELECTRONIQUE", name: "Électronique", sortOrder: 6 },
+      { code: "COMMUTATION-RADIOTRANSMISSION", name: "Commutation et radiotransmission", sortOrder: 7 },
+      { code: "PETROCHIMIE", name: "Pétrochimie", sortOrder: 8 },
+      { code: "MINES-GEOLOGIE", name: "Mines et géologie", sortOrder: 9 },
+    ],
+  },
+  {
+    code: "SERVICES-ARTS-MODE",
+    name: "Services, arts et mode",
+    sortOrder: 7,
+    options: [
+      { code: "COUPE-COUTURE", name: "Coupe et couture", sortOrder: 1 },
+      { code: "ESTHETIQUE-COIFFURE", name: "Esthétique et coiffure", sortOrder: 2 },
+      { code: "HOTESSA-ACCUEIL", name: "Hôtesse d'accueil", sortOrder: 3 },
+      { code: "TOURISME", name: "Tourisme", sortOrder: 4 },
+      { code: "HOTELLERIE-RESTAURATION", name: "Hôtellerie et restauration", sortOrder: 5 },
+      { code: "ART-CULINAIRE", name: "Art culinaire", sortOrder: 6 },
+      { code: "TECHNIQUES-SOCIALES", name: "Techniques sociales", sortOrder: 7 },
+      { code: "ARTS-PLASTIQUES", name: "Arts plastiques", sortOrder: 8 },
+      { code: "ARTS-DRAMATIQUES", name: "Arts dramatiques", sortOrder: 9 },
+      { code: "MUSIQUE", name: "Musique", sortOrder: 10 },
+      { code: "IMPRIMERIE", name: "Imprimerie", sortOrder: 11 },
+    ],
+  },
+] as const;

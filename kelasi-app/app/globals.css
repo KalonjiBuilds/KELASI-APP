@@ -24,8 +24,12 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .scrollbar-none { scrollbar-width: none; }
 
 @media print {
+  @page { size: A4 portrait; margin: 7mm; }
   aside, header, nav, .print\:hidden { display: none !important; }
   main { padding: 0 !important; }
-  #bulletin { width: 210mm; min-height: 297mm; margin: 0 auto; box-shadow: none; }
+  #bulletin { width: 196mm; min-height: 283mm; margin: 0 auto; box-shadow: none; overflow: hidden; }
+  #bulletin table { font-size: 7.5pt; }
+  #bulletin td, #bulletin th { height: 3.6mm; }
+  body { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
   body { background: white !important; }
 }

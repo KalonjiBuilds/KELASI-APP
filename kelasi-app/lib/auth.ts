@@ -3,6 +3,7 @@ import { createHmac, randomBytes } from "node:crypto";
 import { SignJWT, jwtVerify } from "jose";
 import { cookies } from "next/headers";
 import { prisma } from "./prisma";
+import { appSessionSecret } from "./app-session-secret";
 
 export type SessionUser = {
   id: string;
@@ -11,10 +12,64 @@ export type SessionUser = {
   fullName: string;
 };
 
+export type TwoFactorChallenge = {
+  userId: string;
+  mode: "setup" | "verify";
+  secret?: string;
+};
+
 function secret() {
-  return new TextEncoder().encode(
-    process.env.APP_SESSION_SECRET ?? "kelasi-local-secret-change-before-production",
-  );
+  return new TextEncoder().encode(appSessionSecret());
+}
+
+export async function createTwoFactorChallenge(challenge: TwoFactorChallenge) {
+  const token = await new SignJWT({
+    purpose: "two-factor",
+    mode: challenge.mode,
+    ...(challenge.secret ? { secret: challenge.secret } : {}),
+  })
+    .setProtectedHeader({ alg: "HS256" })
+    .setSubject(challenge.userId)
+    .setIssuedAt()
+    .setExpirationTime("5m")
+    .sign(secret());
+  const cookieStore = await cookies();
+  cookieStore.set("kelasi_2fa_challenge", token, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "strict",
+    path: "/",
+    maxAge: 5 * 60,
+  });
+}
+
+export async function getTwoFactorChallenge(): Promise<TwoFactorChallenge | null> {
+  const cookieStore = await cookies();
+  const token = cookieStore.get("kelasi_2fa_challenge")?.value;
+  if (!token) return null;
+  try {
+    const { payload } = await jwtVerify(token, secret());
+    if (
+      payload.purpose !== "two-factor"
+      || typeof payload.sub !== "string"
+      || (payload.mode !== "setup" && payload.mode !== "verify")
+      || (payload.mode === "setup" && typeof payload.secret !== "string")
+    ) {
+      return null;
+    }
+    return {
+      userId: payload.sub,
+      mode: payload.mode,
+      ...(payload.mode === "setup" ? { secret: payload.secret as string } : {}),
+    };
+  } catch {
+    return null;
+  }
+}
+
+export async function clearTwoFactorChallenge() {
+  const cookieStore = await cookies();
+  cookieStore.delete("kelasi_2fa_challenge");
 }
 
 export async function verifyPassword(password: string, hash: string) {

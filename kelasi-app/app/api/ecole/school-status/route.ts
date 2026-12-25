@@ -11,10 +11,18 @@ const schema = z.object({
 export async function POST(request: Request) {
   const session = await requireRole(["SUPERADMIN"]);
   if (!session) return NextResponse.json({ error: "Accès superadministrateur requis." }, { status: 403 });
-  const body = schema.safeParse(await request.json());
+  let input: unknown;
+  try {
+    input = await request.json();
+  } catch {
+    return NextResponse.json({ error: "Requête JSON invalide." }, { status: 400 });
+  }
+  const body = schema.safeParse(input);
   if (!body.success) return NextResponse.json({ error: "Requête invalide." }, { status: 400 });
 
   await prisma.$transaction(async (tx) => {
+    await tx.$executeRaw`SELECT set_config('app.school_id', ${body.data.schoolId}, true)`;
+    await tx.$executeRaw`SELECT set_config('app.role', ${session.role}, true)`;
     await tx.school.update({ where: { id: body.data.schoolId }, data: { status: body.data.status } });
     await tx.auditLog.create({
       data: {
