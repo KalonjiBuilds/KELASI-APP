@@ -13,17 +13,17 @@ const entrySchema = z.object({
 const saveSchema = z.object({
   classId: z.string().min(1),
   subjectId: z.string().min(1),
-  period: z.number().int().min(1).max(3),
+  period: z.number().int().min(1).max(4),
   entries: z.array(entrySchema).min(1).max(500),
 }).strict();
 
 function periodNumber(value: string | null) {
   const period = Number.parseInt(value ?? "", 10);
-  return Number.isInteger(period) && period >= 1 && period <= 3 ? period : null;
+  return Number.isInteger(period) && period >= 1 && period <= 4 ? period : null;
 }
 
 export async function GET(request: Request) {
-  const session = await requireRole(["SCHOOL_ADMIN", "DIRECTION"]);
+  const session = await requireRole(["SCHOOL_ADMIN", "DIRECTION", "TEACHER"]);
   if (!session?.schoolId) return NextResponse.json({ error: "Accès réservé à la direction de l’école." }, { status: 403 });
   const url = new URL(request.url);
   const classId = url.searchParams.get("classId");
@@ -84,7 +84,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const session = await requireRole(["SCHOOL_ADMIN", "DIRECTION"]);
+  const session = await requireRole(["SCHOOL_ADMIN", "DIRECTION", "TEACHER"]);
   if (!session?.schoolId) return NextResponse.json({ error: "Accès réservé à la direction de l’école." }, { status: 403 });
   let input: unknown;
   try {

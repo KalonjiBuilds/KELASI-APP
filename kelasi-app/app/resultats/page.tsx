@@ -17,7 +17,7 @@ export default async function ResultsPage({ searchParams }: PageProps) {
 
   const params = await searchParams;
   const parsedPeriod = Number.parseInt(params.period ?? "1", 10);
-  const period = Number.isFinite(parsedPeriod) ? Math.min(3, Math.max(1, parsedPeriod)) : 1;
+  const period = Number.isFinite(parsedPeriod) ? Math.min(4, Math.max(1, parsedPeriod)) : 1;
   const parsedPage = Number.parseInt(params.page ?? "1", 10);
   const page = Number.isFinite(parsedPage) ? Math.max(1, parsedPage) : 1;
   const pageSize = 8;
@@ -92,7 +92,7 @@ export default async function ResultsPage({ searchParams }: PageProps) {
   const total = data.grades.length;
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
   const visibleGrades = data.grades.slice((page - 1) * pageSize, page * pageSize);
-  const evolutionAverage = [1, 2, 3].map((itemPeriod) => {
+  const evolutionAverage = [1, 2, 3, 4].map((itemPeriod) => {
     const values = data.evolution
       .filter((grade) => grade.period === itemPeriod)
       .map((grade) => gradePercentage({
@@ -104,7 +104,7 @@ export default async function ResultsPage({ searchParams }: PageProps) {
   });
   const chartHeight = 180;
   const points = evolutionAverage
-    .map((value, index) => value === null ? null : `${40 + index * 220},${chartHeight - 25 - (value / 100) * 130}`)
+    .map((value, index) => value === null ? null : `${40 + index * (460 / 3)},${chartHeight - 25 - (value / 100) * 130}`)
     .filter((value): value is string => value !== null)
     .join(" ");
 
@@ -115,7 +115,7 @@ export default async function ResultsPage({ searchParams }: PageProps) {
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div><h1 className="font-display text-[32px] text-slate-900">Résultats scolaires</h1><p className="mt-2 text-sm text-slate-500">{data.student.firstName} {data.student.lastName} · {data.student.enrollment} · {data.year.name}</p></div>
           <div className="flex rounded-lg border border-slate-200 bg-white p-1">
-            {[1, 2, 3].map((item) => <a key={item} href={`/resultats?period=${item}`} style={period === item ? { backgroundColor: "color-mix(in srgb, var(--brand-primary) 12%, white)" } : undefined} className={`rounded-md px-3 py-2 text-xs font-semibold ${period === item ? "text-[var(--brand-primary)]" : "text-slate-500"}`}>Période {item}</a>)}
+            {[1, 2, 3, 4].map((item) => <a key={item} href={`/resultats?period=${item}`} style={period === item ? { backgroundColor: "color-mix(in srgb, var(--brand-primary) 12%, white)" } : undefined} className={`rounded-md px-3 py-2 text-xs font-semibold ${period === item ? "text-[var(--brand-primary)]" : "text-slate-500"}`}>Période {item}</a>)}
           </div>
         </div>
 
@@ -133,7 +133,7 @@ export default async function ResultsPage({ searchParams }: PageProps) {
                   <svg viewBox="0 0 560 180" className="mt-5 h-[180px] w-full" role="img" aria-label="Graphique d’évolution des moyennes publiées">
                     {[25, 55, 85, 115, 145].map((y) => <line key={y} x1="40" x2="500" y1={y} y2={y} stroke="#eef0f4" />)}
                     {points && <polyline points={points} fill="none" stroke="var(--brand-secondary)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />}
-                    {evolutionAverage.map((value, index) => value === null ? null : <g key={index}><circle cx={40 + index * 220} cy={chartHeight - 25 - (value / 100) * 130} r="5" fill="var(--brand-primary)" /><text x={32 + index * 220} y={chartHeight - 37 - (value / 100) * 130} fontSize="12" fill="var(--brand-primary)">{Math.round(value)}%</text><text x={26 + index * 220} y="170" fontSize="12" fill="#64748b">P{index + 1}</text></g>)}
+                    {evolutionAverage.map((value, index) => value === null ? null : <g key={index}><circle cx={40 + index * (460 / 3)} cy={chartHeight - 25 - (value / 100) * 130} r="5" fill="var(--brand-primary)" /><text x={32 + index * (460 / 3)} y={chartHeight - 37 - (value / 100) * 130} fontSize="12" fill="var(--brand-primary)">{Math.round(value)}%</text><text x={26 + index * (460 / 3)} y="170" fontSize="12" fill="#64748b">P{index + 1}</text></g>)}
                   </svg>
                 </article>
                 <article className="relative overflow-hidden rounded-lg border border-[#e5e7eb] bg-white p-5 card-shadow">

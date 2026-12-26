@@ -25,7 +25,15 @@ const appreciationOptions = [
   ["A_RENFORCER", "À renforcer"],
 ];
 
-export default function GradebookManager({ classes, yearName }: { classes: SchoolClass[]; yearName: string | null }) {
+export default function GradebookManager({
+  classes,
+  yearName,
+  canManageCourses,
+}: {
+  classes: SchoolClass[];
+  yearName: string | null;
+  canManageCourses: boolean;
+}) {
   const [classId, setClassId] = useState(classes[0]?.id ?? "");
   const [period, setPeriod] = useState(1);
   const [data, setData] = useState<Gradebook | null>(null);
@@ -131,10 +139,11 @@ export default function GradebookManager({ classes, yearName }: { classes: Schoo
       {error && <p role="alert" className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
       {message && <p role="status" className="rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-700">{message}</p>}
 
-      <section className="rounded-lg border border-[#e5e7eb] bg-white p-5 card-shadow">
-        <h2 className="font-display text-xl">Cours de l’école</h2>
-        <p className="mt-1 text-sm text-slate-500">Définissez chaque cours et son maximum de points. Le catalogue est commun aux classes.</p>
-        <form onSubmit={createCourse} className="mt-4 grid gap-3 sm:grid-cols-[1fr_180px_auto]">
+      {canManageCourses && (
+        <section className="rounded-lg border border-[#e5e7eb] bg-white p-5 card-shadow">
+          <h2 className="font-display text-xl">Cours de l’école</h2>
+          <p className="mt-1 text-sm text-slate-500">Définissez chaque cours et son maximum de points. Le catalogue est commun aux classes.</p>
+          <form onSubmit={createCourse} className="mt-4 grid gap-3 sm:grid-cols-[1fr_180px_auto]">
           <label className="text-xs font-semibold text-slate-600">Nom du cours
             <input required minLength={2} maxLength={80} value={courseName} onChange={(event) => setCourseName(event.target.value)} className="mt-1.5 h-10 w-full rounded-lg border border-slate-200 px-3 text-sm font-normal" />
           </label>
@@ -142,8 +151,9 @@ export default function GradebookManager({ classes, yearName }: { classes: Schoo
             <input required type="number" min="0.01" max="10000" step="0.01" value={maxPoints} onChange={(event) => setMaxPoints(event.target.value)} className="mt-1.5 h-10 w-full rounded-lg border border-slate-200 px-3 text-sm font-normal" />
           </label>
           <div className="flex items-end"><button disabled={loading} className="h-10 w-full rounded-lg border border-[var(--brand-primary)] px-4 text-sm font-bold text-[var(--brand-primary)] disabled:opacity-50">Ajouter un cours</button></div>
-        </form>
-      </section>
+          </form>
+        </section>
+      )}
 
       <section className="rounded-lg border border-[#e5e7eb] bg-white p-5 card-shadow">
         <h2 className="font-display text-xl">Grille de saisie</h2>
@@ -157,7 +167,7 @@ export default function GradebookManager({ classes, yearName }: { classes: Schoo
           </label>
           <label className="text-xs font-semibold text-slate-600">Période
             <select value={period} onChange={(event) => { setPeriod(Number(event.target.value)); setData(null); }} className="mt-1.5 h-10 w-full rounded-lg border border-slate-200 px-3 text-sm font-normal">
-              {[1, 2, 3].map((item) => <option key={item} value={item}>Période {item}</option>)}
+              {[1, 2, 3, 4].map((item) => <option key={item} value={item}>Période {item}</option>)}
             </select>
           </label>
           <div className="flex items-end"><button type="button" disabled={!classId || loading} onClick={() => void loadGrid()} className="h-10 w-full rounded-lg bg-[var(--brand-primary)] px-4 text-sm font-bold text-[var(--brand-on-primary)] disabled:opacity-50">{loading ? "Chargement…" : "Charger la grille"}</button></div>

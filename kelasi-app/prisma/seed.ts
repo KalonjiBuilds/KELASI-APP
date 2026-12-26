@@ -264,6 +264,8 @@ async function main() {
   const periodValues = [
     [84, 76, 71, 68],
     [78, 72, 69, 70],
+    [82, 74, 73, 72],
+    [86, 79, 75, 74],
   ];
 
   for (const subjectName of subjects) {
@@ -272,7 +274,7 @@ async function main() {
       update: {},
       create: { schoolId: schoolOne.id, name: subjectName },
     });
-    for (let period = 1; period <= 2; period++) {
+    for (let period = 1; period <= 4; period++) {
       const value = periodValues[period - 1][subjects.indexOf(subjectName)];
       const grade = await prisma.grade.upsert({
         where: {

@@ -61,7 +61,9 @@ model School {
   schoolPromotions SchoolPromotion[]
   schoolSections   SchoolSection[]
   schoolOptions    SchoolOption[]
-  announcements   Announcement[]
+  announcements    Announcement[]
+  bulletinMarks    BulletinMark[]
+  bulletinRecords  BulletinRecord[]
 
   @@index([status])
 }
@@ -137,6 +139,8 @@ model Student {
   decisions       Decision[]
   fees            Fee[]
   payments        Payment[]
+  bulletinMarks   BulletinMark[]
+  bulletinRecords BulletinRecord[]
 
   @@unique([schoolId, enrollment])
   @@unique([id, schoolId])
@@ -164,6 +168,8 @@ model SchoolYear {
   classes     SchoolClass[]
   enrollments Enrollment[]
   grades      Grade[]
+  bulletinMarks   BulletinMark[]
+  bulletinRecords BulletinRecord[]
 
   @@unique([schoolId, name])
   @@unique([id, schoolId])
@@ -188,6 +194,7 @@ model Promotion {
   cycle            Cycle             @relation(fields: [cycleId], references: [id], onDelete: Cascade)
   schoolPromotions SchoolPromotion[]
   classes          SchoolClass[]
+  bulletinTemplates BulletinTemplate[]
 
   @@unique([cycleId, code])
   @@unique([cycleId, sortOrder])
@@ -214,6 +221,7 @@ model Option {
   section       Section        @relation(fields: [sectionId], references: [id], onDelete: Cascade)
   schoolOptions SchoolOption[]
   classes       SchoolClass[]
+  bulletinTemplates BulletinTemplate[]
 
   @@unique([sectionId, code])
   @@unique([sectionId, name])
@@ -274,6 +282,7 @@ model SchoolClass {
   promotion    Promotion?   @relation(fields: [promotionId], references: [id])
   option       Option?      @relation(fields: [optionId], references: [id])
   enrollments  Enrollment[]
+  bulletinRecords BulletinRecord[]
 
   @@unique([schoolId, schoolYearId, name])
   @@unique([id, schoolId, schoolYearId])
@@ -344,6 +353,126 @@ model GradeHistory {
   grade           Grade    @relation(fields: [gradeId, schoolId], references: [id, schoolId], onDelete: Cascade)
 
   @@index([schoolId, gradeId, changedAt])
+}
+
+model BulletinTemplate {
+  id           String   @id @default(cuid())
+  code         String   @unique
+  promotionId  String
+  optionId     String?
+  name         String
+  version      Int      @default(1)
+  layoutKey    String
+  layout       Json     @default("{}")
+  active       Boolean  @default(true)
+  promotion    Promotion @relation(fields: [promotionId], references: [id])
+  option       Option?  @relation(fields: [optionId], references: [id])
+  branches     BulletinBranch[]
+  assessments  BulletinAssessment[]
+  marks        BulletinMark[]
+  records      BulletinRecord[]
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([promotionId, optionId, active])
+}
+
+model BulletinBranch {
+  id          String   @id @default(cuid())
+  templateId  String
+  code        String
+  name        String
+  domain      String
+  sortOrder   Int
+  maxPoints   Decimal  @db.Decimal(7, 2)
+  template    BulletinTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  marks       BulletinMark[]
+
+  @@unique([templateId, code])
+  @@unique([id, templateId])
+  @@index([templateId, sortOrder])
+}
+
+model BulletinAssessment {
+  id               String   @id @default(cuid())
+  templateId       String
+  code             String
+  label            String
+  semester         Int
+  sortOrder        Int
+  maxMultiplier    Int      @default(1)
+  countsTowardTotal Boolean @default(true)
+  template         BulletinTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  marks            BulletinMark[]
+
+  @@unique([templateId, code])
+  @@unique([id, templateId])
+  @@index([templateId, sortOrder])
+}
+
+model BulletinMark {
+  id           String   @id @default(cuid())
+  schoolId     String
+  schoolYearId String
+  studentId    String
+  templateId   String
+  branchId     String
+  assessmentId String
+  value        Decimal? @db.Decimal(7, 2)
+  authorId     String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  school       School   @relation(fields: [schoolId], references: [id])
+  schoolYear   SchoolYear @relation(fields: [schoolYearId, schoolId], references: [id, schoolId])
+  student      Student  @relation(fields: [studentId, schoolId], references: [id, schoolId])
+  template     BulletinTemplate @relation(fields: [templateId], references: [id])
+  branch       BulletinBranch @relation(fields: [branchId, templateId], references: [id, templateId])
+  assessment   BulletinAssessment @relation(fields: [assessmentId, templateId], references: [id, templateId])
+  history      BulletinMarkHistory[]
+
+  @@unique([schoolId, studentId, schoolYearId, branchId, assessmentId])
+  @@unique([id, schoolId])
+  @@index([schoolId, schoolYearId, studentId])
+  @@index([schoolId, schoolYearId, branchId, assessmentId])
+}
+
+model BulletinMarkHistory {
+  id         String   @id @default(cuid())
+  schoolId   String
+  markId     String
+  authorId   String
+  oldValue   Decimal? @db.Decimal(7, 2)
+  newValue   Decimal? @db.Decimal(7, 2)
+  changedAt  DateTime @default(now())
+  mark       BulletinMark @relation(fields: [markId, schoolId], references: [id, schoolId], onDelete: Cascade)
+
+  @@index([schoolId, markId, changedAt])
+}
+
+model BulletinRecord {
+  id               String   @id @default(cuid())
+  schoolId         String
+  studentId        String
+  schoolYearId     String
+  classId          String
+  templateId       String
+  application      String?
+  conduct          String?
+  decision         String?
+  verificationCode String?  @unique
+  publishedAt      DateTime?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+  school           School   @relation(fields: [schoolId], references: [id])
+  student          Student  @relation(fields: [studentId, schoolId], references: [id, schoolId])
+  schoolYear       SchoolYear @relation(fields: [schoolYearId, schoolId], references: [id, schoolId])
+  schoolClass      SchoolClass @relation(fields: [classId, schoolId, schoolYearId], references: [id, schoolId, schoolYearId])
+  template         BulletinTemplate @relation(fields: [templateId], references: [id])
+
+  @@unique([schoolId, studentId, schoolYearId, templateId])
+  @@unique([id, schoolId])
+  @@index([schoolId, classId, schoolYearId, publishedAt])
+  @@index([schoolId, studentId, schoolYearId, publishedAt])
 }
 
 model ReportCard {

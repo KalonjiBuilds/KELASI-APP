@@ -15,7 +15,7 @@ export default async function BulletinsPage({ searchParams }: { searchParams: Pr
   if (!session.schoolId) redirect("/dashboard");
   const { period: periodParam } = await searchParams;
   const parsedPeriod = Number.parseInt(periodParam ?? "1", 10);
-  const period = Number.isFinite(parsedPeriod) ? Math.min(3, Math.max(1, parsedPeriod)) : 1;
+  const period = Number.isFinite(parsedPeriod) ? Math.min(4, Math.max(1, parsedPeriod)) : 1;
 
   const result = await prisma.$transaction(async (tx) => {
     await tx.$executeRaw`SELECT set_config('app.school_id', ${session.schoolId!}, true)`;
@@ -88,7 +88,7 @@ export default async function BulletinsPage({ searchParams }: { searchParams: Pr
           <div><h1 className="font-display text-[32px] text-slate-900">Bulletins scolaires</h1><p className="mt-2 text-sm text-slate-500">{result.student.firstName} {result.student.lastName} · {result.year.name}</p></div>
           <div className="flex flex-wrap items-center gap-2">
             <div className="flex rounded-lg border border-slate-200 bg-white p-1">
-              {[1, 2, 3].map((item) => <a key={item} href={`/bulletins?period=${item}`} className={`rounded-md px-3 py-2 text-xs font-semibold ${period === item ? "bg-slate-100 text-[var(--brand-primary)]" : "text-slate-500"}`}>P{item}</a>)}
+              {[1, 2, 3, 4].map((item) => <a key={item} href={`/bulletins?period=${item}`} className={`rounded-md px-3 py-2 text-xs font-semibold ${period === item ? "bg-slate-100 text-[var(--brand-primary)]" : "text-slate-500"}`}>P{item}</a>)}
             </div>
             {result.report && (
               <BulletinActions

@@ -9,12 +9,12 @@ import { prisma } from "@/lib/prisma";
 const actionSchema = z.object({
   action: z.enum(["PUBLISH", "UNPUBLISH"]),
   classId: z.string().min(1),
-  period: z.number().int().min(1).max(3),
+  period: z.number().int().min(1).max(4),
 }).strict();
 
 function periodNumber(value: string | null) {
   const period = Number.parseInt(value ?? "", 10);
-  return Number.isInteger(period) && period >= 1 && period <= 3 ? period : null;
+  return Number.isInteger(period) && period >= 1 && period <= 4 ? period : null;
 }
 
 export async function GET(request: Request) {

@@ -81,7 +81,7 @@ export async function hashPassword(password: string) {
 }
 
 export function hashActivationCode(code: string) {
-  return createHmac("sha256", process.env.APP_SESSION_SECRET ?? "kelasi-local-secret").update(code).digest("hex");
+  return createHmac("sha256", appSessionSecret()).update(code).digest("hex");
 }
 
 export function generateActivationCode() {

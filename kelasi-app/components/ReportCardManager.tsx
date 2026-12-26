@@ -88,7 +88,7 @@ export default function ReportCardManager({ classes, yearName }: { classes: Scho
           </label>
           <label className="text-xs font-semibold text-slate-600">Période
             <select value={period} onChange={(event) => { setPeriod(Number(event.target.value)); setData(null); }} className="mt-1.5 h-10 w-full rounded-lg border border-slate-200 px-3 text-sm font-normal">
-              {[1, 2, 3].map((item) => <option key={item} value={item}>Période {item}</option>)}
+              {[1, 2, 3, 4].map((item) => <option key={item} value={item}>Période {item}</option>)}
             </select>
           </label>
           <div className="flex items-end"><button type="button" disabled={!classId || loading} onClick={() => void loadReportCards()} className="h-10 w-full rounded-lg bg-[var(--brand-primary)] px-4 text-sm font-bold text-[var(--brand-on-primary)] disabled:opacity-50">{loading ? "Chargement…" : "Afficher les bulletins"}</button></div>

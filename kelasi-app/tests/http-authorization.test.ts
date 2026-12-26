@@ -31,7 +31,7 @@ const protectedRoutes = [
   },
   {
     path: "/api/ecole/grades",
-    allowedRoles: ["SCHOOL_ADMIN", "DIRECTION"],
+    allowedRoles: ["SCHOOL_ADMIN", "DIRECTION", "TEACHER"],
     deniedStatus: 403,
   },
   {
@@ -90,7 +90,7 @@ const spaces = [
   { path: "/admin", allowedRoles: ["SUPERADMIN"] },
   { path: "/ecole", allowedRoles: ["SCHOOL_ADMIN", "DIRECTION", "ACCOUNTANT", "TEACHER", "SUPERVISOR"] },
   { path: "/ecole/eleves", allowedRoles: ["SCHOOL_ADMIN", "DIRECTION"] },
-  { path: "/ecole/notes", allowedRoles: ["SCHOOL_ADMIN", "DIRECTION"] },
+  { path: "/ecole/notes", allowedRoles: ["SCHOOL_ADMIN", "DIRECTION", "TEACHER"] },
   { path: "/ecole/bulletins", allowedRoles: ["SCHOOL_ADMIN", "DIRECTION"] },
   { path: "/ecole/presences", allowedRoles: ["SCHOOL_ADMIN", "DIRECTION", "SUPERVISOR"] },
   { path: "/ecole/decisions", allowedRoles: ["SCHOOL_ADMIN", "DIRECTION"] },

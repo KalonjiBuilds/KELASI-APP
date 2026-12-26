@@ -10,7 +10,7 @@ export const instant = false;
 export default async function GradesPage() {
   const session = await getSession();
   if (!session) redirect("/login");
-  if (!["SCHOOL_ADMIN", "DIRECTION"].includes(session.role)) redirect(homePathForRole(session.role));
+  if (!["SCHOOL_ADMIN", "DIRECTION", "TEACHER"].includes(session.role)) redirect(homePathForRole(session.role));
   if (!session.schoolId) redirect("/login");
 
   const data = await prisma.$transaction(async (tx) => {
@@ -45,7 +45,11 @@ export default async function GradesPage() {
         {!data.yearName && <p role="alert" className="mt-5 rounded-lg bg-amber-50 p-4 text-sm text-amber-800">Configurez une année scolaire active dans Structure scolaire.</p>}
         {!!data.yearName && !data.classes.length && <p className="mt-5 rounded-lg bg-amber-50 p-4 text-sm text-amber-800">Créez une classe structurée avant de saisir les résultats.</p>}
         <div className="mt-6">
-          <GradebookManager classes={data.classes} yearName={data.yearName} />
+          <GradebookManager
+            classes={data.classes}
+            yearName={data.yearName}
+            canManageCourses={["SCHOOL_ADMIN", "DIRECTION"].includes(session.role)}
+          />
         </div>
       </div>
     </AppShell>
